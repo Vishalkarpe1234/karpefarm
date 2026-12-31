@@ -3,8 +3,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { FiMapPin, FiPhone, FiMail, FiInstagram, FiFacebook, FiTwitter, FiYoutube } from 'react-icons/fi'
 import { GiWheat, GiPlantSeed } from 'react-icons/gi'
+import { formatPhone, telHref, useContactInfo } from '@/lib/contactInfo'
 
 export default function Footer() {
+  const contact = useContactInfo()
   return (
     <footer className="bg-gray-900 text-gray-300">
       {/* Map Section */}
@@ -104,32 +106,29 @@ export default function Footer() {
             <div className="space-y-3">
               <div>
                 <p className="text-green-400 text-xs font-semibold uppercase tracking-wider mb-1">Owner</p>
-                <p className="text-gray-300 text-sm font-medium">Vinayak Vishwanath Karpe</p>
+                <p className="text-gray-300 text-sm font-medium">{contact.owner}</p>
               </div>
               <div className="flex items-start gap-3">
                 <FiMapPin className="text-green-400 mt-0.5 shrink-0" size={16} />
                 <p className="text-gray-400 text-sm leading-relaxed">
-                  Karpe Farm House,<br />
-                  Malwadgoan Road, Kamalpur,<br />
-                  Takalibhan, Shrirampur 413725,<br />
-                  Maharashtra, India
+                  {contact.address}
                 </p>
               </div>
               <div className="flex items-center gap-3">
                 <FiPhone className="text-green-400 shrink-0" size={16} />
                 <div>
-                  <a href="tel:+919637494175" className="text-gray-400 hover:text-green-400 text-sm transition-colors block">+91 96374 94175</a>
-                  <a href="tel:+919130931719" className="text-gray-400 hover:text-green-400 text-sm transition-colors block">+91 91309 31719</a>
+                  <a href={telHref(contact.phone1)} className="text-gray-400 hover:text-green-400 text-sm transition-colors block">{formatPhone(contact.phone1)}</a>
+                  <a href={telHref(contact.phone2)} className="text-gray-400 hover:text-green-400 text-sm transition-colors block">{formatPhone(contact.phone2)}</a>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <FiMail className="text-green-400 shrink-0" size={16} />
-                <a href="mailto:hivetech1010@gmail.com" className="text-gray-400 hover:text-green-400 text-sm transition-colors">hivetech1010@gmail.com</a>
+                <a href={`mailto:${contact.email}`} className="text-gray-400 hover:text-green-400 text-sm transition-colors">{contact.email}</a>
               </div>
               <div className="mt-3 p-3 bg-gray-800 rounded-lg">
                 <p className="text-xs text-green-400 font-medium mb-1">Working Hours</p>
-                <p className="text-gray-400 text-xs">Mon - Sat: 6:00 AM - 7:00 PM</p>
-                <p className="text-gray-400 text-xs">Sunday: 7:00 AM - 2:00 PM</p>
+                <p className="text-gray-400 text-xs">{contact.hoursWeekday}</p>
+                <p className="text-gray-400 text-xs">{contact.hoursSunday}</p>
               </div>
             </div>
           </div>
@@ -138,8 +137,8 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="mt-10 pt-6 border-t border-gray-800">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-gray-500 text-sm text-center sm:text-left">
-              © 2025 Karpe Farm Agriculture. All rights reserved.
+            <p className="text-gray-500 text-sm text-center sm:text-left" suppressHydrationWarning>
+              © {new Date().getFullYear()} Karpe Farm Agriculture. All rights reserved.
             </p>
             <div className="flex items-center gap-4 text-xs text-gray-500">
               <Link href="/privacy" className="hover:text-green-400 transition-colors">Privacy Policy</Link>

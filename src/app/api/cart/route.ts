@@ -1,17 +1,11 @@
 export const dynamic = "force-dynamic"
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { verifyToken } from '@/lib/auth'
-
-function getUser(req: NextRequest) {
-  const token = req.cookies.get('auth_token')?.value
-  if (!token) return null
-  return verifyToken(token)
-}
+import { getActiveUser } from '@/lib/auth'
 
 export async function GET(req: NextRequest) {
-  const user = getUser(req)
-  if (!user?.userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const user = await getActiveUser(req)
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const dbUser = await prisma.user.findUnique({ where: { id: user.userId } })
   const cart = (dbUser?.cart as any[]) || []
@@ -20,15 +14,15 @@ export async function GET(req: NextRequest) {
   const enriched = await Promise.all(
     cart.map(async (item: any) => {
       const product = await prisma.product.findUnique({ where: { id: item.productId } })
-      return { ...item, productId: product || { id: item.productId } }
+      return product && { ...item, productId: product }
     })
   )
-  return NextResponse.json({ cart: enriched })
+  return NextResponse.json({ cart: enriched.filter(Boolean) })
 }
 
 export async function POST(req: NextRequest) {
-  const user = getUser(req)
-  if (!user?.userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const user = await getActiveUser(req)
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { productId, quantity = 1 } = await req.json()
 
   const dbUser = await prisma.user.findUnique({ where: { id: user.userId } })
@@ -47,8 +41,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const user = getUser(req)
-  if (!user?.userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const user = await getActiveUser(req)
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { productId } = await req.json()
 
   const dbUser = await prisma.user.findUnique({ where: { id: user.userId } })

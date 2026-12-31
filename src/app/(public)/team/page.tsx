@@ -6,6 +6,7 @@ import Footer from '@/components/Footer'
 import NatureBackground from '@/components/NatureBackground'
 import { FiMail, FiPhone } from 'react-icons/fi'
 import { GiWheat } from 'react-icons/gi'
+import { telHref, useContactInfo } from '@/lib/contactInfo'
 
 const BADGE_LIST = ['🌾', '🌱', '💻', '🌿', '🌻', '🍀']
 const COLOR_LIST = [
@@ -26,6 +27,7 @@ const DEFAULT_TEAM = [
 interface TeamMember { id: string; name: string; role: string; title: string; image: string; bio: string; expertise: string }
 
 export default function TeamPage() {
+  const contact = useContactInfo()
   const [team, setTeam] = useState<TeamMember[]>(DEFAULT_TEAM)
 
   useEffect(() => {
@@ -120,13 +122,13 @@ export default function TeamPage() {
                     {/* Contact Buttons */}
                     <div className="flex gap-2 justify-center">
                       <a
-                        href="mailto:hivetech1010@gmail.com"
+                        href={`mailto:${contact.email}`}
                         className="flex items-center gap-1.5 px-4 py-2 bg-green-50 hover:bg-green-100 text-green-700 text-xs font-semibold rounded-full transition-colors border border-green-100"
                       >
                         <FiMail size={13} /> Email
                       </a>
                       <a
-                        href="tel:+919637494175"
+                        href={telHref(contact.phone1)}
                         className="flex items-center gap-1.5 px-4 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-semibold rounded-full transition-colors border border-gray-100"
                       >
                         <FiPhone size={13} /> Call
@@ -150,7 +152,7 @@ export default function TeamPage() {
               We are a small, passionate family. If you share our love for organic farming, we would love to connect.
             </p>
             <a
-              href="mailto:hivetech1010@gmail.com"
+              href={`mailto:${contact.email}`}
               className="inline-flex items-center gap-2 px-8 py-3 bg-white text-green-700 font-bold rounded-full hover:bg-green-50 transition-all shadow-lg text-sm"
             >
               <FiMail size={16} /> Get In Touch

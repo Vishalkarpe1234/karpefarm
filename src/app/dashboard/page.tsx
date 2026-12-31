@@ -2,7 +2,6 @@
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import Image from 'next/image'
 import Link from 'next/link'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -14,6 +13,7 @@ import {
 } from 'react-icons/fi'
 import { GiWheat, GiPlantSeed } from 'react-icons/gi'
 import { format } from 'date-fns'
+import { readPhoto } from '@/lib/image'
 
 interface User {
   id: string
@@ -26,7 +26,7 @@ interface User {
 }
 
 interface Order {
-  _id: string
+  id: string
   productName: string
   productPrice: number
   quantity: number
@@ -40,13 +40,13 @@ interface Order {
 }
 
 interface CartItem {
-  productId: { _id: string; name: string; price: number; image: string; unit: string }
+  productId: { id: string; name: string; price: number; image: string; unit: string }
   quantity: number
   addedAt: string
 }
 
 interface Notification {
-  _id: string
+  id: string
   title: string
   message: string
   type: string
@@ -196,17 +196,12 @@ function DashboardContent() {
   }
 
   async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Photo must be under 2MB')
-      return
+    try {
+      const photo = await readPhoto(e.target, 400)
+      if (photo) setProfileForm(f => ({ ...f, profilePhoto: photo }))
+    } catch (err: any) {
+      toast.error(err.message)
     }
-    const reader = new FileReader()
-    reader.onload = () => {
-      setProfileForm(f => ({ ...f, profilePhoto: reader.result as string }))
-    }
-    reader.readAsDataURL(file)
   }
 
   async function handleLogout() {
@@ -239,7 +234,7 @@ function DashboardContent() {
     <div className="min-h-screen bg-gray-50">
       <Navbar />
 
-      <div className="max-w-7xl mx-auto px-4 pt-20 pb-16">
+      <div className="max-w-7xl mx-auto px-4 pt-32 md:pt-20 pb-16">
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-4">
@@ -326,7 +321,7 @@ function DashboardContent() {
                     ) : (
                       <div className="space-y-3">
                         {orders.slice(0, 3).map((order) => (
-                          <div key={order.id || order._id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                          <div key={order.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
                             <div>
                               <p className="font-medium text-gray-900 text-sm">{order.productName}</p>
                               <p className="text-xs text-gray-500">{order.buyerAddress}</p>
@@ -362,7 +357,7 @@ function DashboardContent() {
                         </div>
                       ) : (
                         orders.map((order) => (
-                          <div key={order.id || order._id} className="p-5 hover:bg-gray-50 transition-colors">
+                          <div key={order.id} className="p-5 hover:bg-gray-50 transition-colors">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -415,9 +410,9 @@ function DashboardContent() {
                           const product = item.productId
                           if (!product) return null
                           return (
-                            <div key={product._id} className="p-4 flex items-center gap-4">
+                            <div key={product.id} className="p-4 flex items-center gap-4">
                               <div className="w-16 h-16 bg-gray-50 rounded-xl overflow-hidden shrink-0 relative border border-gray-100">
-                                <Image src={product.image} alt={product.name} fill className="object-contain p-1" />
+                                <img src={product.image} alt={product.name} className="w-full h-full object-contain p-1" />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="font-semibold text-gray-900 text-sm truncate">{product.name}</p>
@@ -425,7 +420,7 @@ function DashboardContent() {
                                 <p className="text-green-700 font-bold text-sm mt-1">Qty: {item.quantity} · ₹{product.price * item.quantity}</p>
                               </div>
                               <button
-                                onClick={() => removeFromCart(product._id)}
+                                onClick={() => removeFromCart(product.id)}
                                 className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
                               >
                                 <FiTrash2 size={16} />
@@ -476,8 +471,8 @@ function DashboardContent() {
                       ) : (
                         notifications.map((notif) => (
                           <div
-                            key={notif._id}
-                            onClick={() => !notif.isRead && markNotifRead(notif._id)}
+                            key={notif.id}
+                            onClick={() => !notif.isRead && markNotifRead(notif.id)}
                             className={`p-5 cursor-pointer hover:bg-gray-50 transition-colors ${!notif.isRead ? 'bg-green-50/50' : ''}`}
                           >
                             <div className="flex items-start gap-3">

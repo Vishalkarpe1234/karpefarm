@@ -1,14 +1,7 @@
 export const dynamic = "force-dynamic"
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { verifyToken } from '@/lib/auth'
-
-function isAdmin(req: NextRequest) {
-  const token = req.cookies.get('admin_token')?.value
-  if (!token) return false
-  const payload = verifyToken(token)
-  return payload?.role === 'admin'
-}
+import { isAdmin } from '@/lib/auth'
 
 const defaultProducts = [
   { name: 'Fresh Onions', description: 'Organically grown red onions from our Kamalpur farm, packed fresh in jute bags. Rich in antioxidants and sulfur compounds that support immunity.', price: 30, unit: 'kg', image: '/photos/onion.jpeg', category: 'vegetable', stock: 200, rating: 4.5, reviews: 120, isFeatured: true },
@@ -37,7 +30,7 @@ export async function GET(req: NextRequest) {
     const category = searchParams.get('category')
     const all = searchParams.get('all')
 
-    const where: Record<string, unknown> = all === 'true' ? {} : { isActive: true }
+    const where: Record<string, unknown> = all === 'true' && isAdmin(req) ? {} : { isActive: true }
     if (featured === 'true') where.isFeatured = true
     if (category && category !== 'all') where.category = category
 

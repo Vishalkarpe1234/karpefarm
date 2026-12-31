@@ -81,7 +81,7 @@ export default function BuyModal({ product, onClose, onSuccess }: Props) {
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.9, opacity: 0, y: 20 }}
           transition={{ type: 'spring', damping: 20 }}
-          className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden"
+          className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-full overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

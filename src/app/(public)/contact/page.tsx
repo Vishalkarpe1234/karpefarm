@@ -9,6 +9,7 @@ import { GiPlantSeed } from 'react-icons/gi'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import Link from 'next/link'
+import { formatPhone, useContactInfo } from '@/lib/contactInfo'
 
 export default function ContactPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
@@ -51,25 +52,26 @@ export default function ContactPage() {
     setLoading(false)
   }
 
+  const contact = useContactInfo()
   const contactInfo = [
     {
       icon: FiMapPin,
       title: 'Farm Location',
-      lines: ['Karpe Farm House, Malwadgoan Road,', 'Kamalpur, Takalibhan, Shrirampur 413725', 'Maharashtra, India'],
+      lines: [contact.address],
       color: 'text-green-600',
       bg: 'bg-green-50',
     },
     {
       icon: FiPhone,
       title: 'Phone',
-      lines: ['+91 96374 94175', '+91 91309 31719', 'Mon-Sat: 6AM - 7PM'],
+      lines: [formatPhone(contact.phone1), formatPhone(contact.phone2), contact.hoursWeekday],
       color: 'text-blue-600',
       bg: 'bg-blue-50',
     },
     {
       icon: FiMail,
       title: 'Email',
-      lines: ['hivetech1010@gmail.com', 'karpevishal2712001@gmail.com'],
+      lines: [contact.email, 'karpevishal2712001@gmail.com'],
       color: 'text-purple-600',
       bg: 'bg-purple-50',
     },

@@ -1,21 +1,14 @@
 export const dynamic = "force-dynamic"
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { verifyToken } from '@/lib/auth'
+import { isAdmin } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
-
-function isAdmin(req: NextRequest) {
-  const token = req.cookies.get('admin_token')?.value
-  if (!token) return false
-  const payload = verifyToken(token)
-  return payload?.role === 'admin'
-}
 
 export async function GET(req: NextRequest) {
   if (!isAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const users = await prisma.user.findMany({
     where: { role: 'user' },
-    select: { id: true, name: true, email: true, phone: true, address: true, isActive: true, role: true, createdAt: true },
+    select: { id: true, name: true, email: true, phone: true, address: true, isActive: true, role: true, createdAt: true, loginActivity: true },
     orderBy: { createdAt: 'desc' },
   })
   return NextResponse.json({ users })
@@ -25,7 +18,17 @@ export async function PUT(req: NextRequest) {
   if (!isAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { userId, name, email, phone, address, isActive, password } = await req.json()
 
-  const updateData: Record<string, unknown> = { name, email, phone, address, isActive }
+  // Login looks emails up in lower case
+  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : undefined
+  if (normalizedEmail === '') return NextResponse.json({ error: 'Email is required' }, { status: 400 })
+  if (normalizedEmail) {
+    const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } })
+    if (existing && existing.id !== userId) {
+      return NextResponse.json({ error: 'Another user already has this email' }, { status: 400 })
+    }
+  }
+
+  const updateData: Record<string, unknown> = { name, email: normalizedEmail, phone, address, isActive }
   if (password) updateData.password = await bcrypt.hash(password, 12)
 
   const user = await prisma.user.update({

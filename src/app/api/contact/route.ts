@@ -1,29 +1,18 @@
 export const dynamic = "force-dynamic"
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { verifyToken } from '@/lib/auth'
-
-function getUser(req: NextRequest) {
-  const token = req.cookies.get('auth_token')?.value
-  if (!token) return null
-  return verifyToken(token)
-}
-
-function isAdmin(req: NextRequest) {
-  const token = req.cookies.get('admin_token')?.value
-  if (!token) return false
-  const payload = verifyToken(token)
-  return payload?.role === 'admin'
-}
+import { getActiveUser, isAdmin } from '@/lib/auth'
 
 export async function POST(req: NextRequest) {
-  const user = getUser(req)
-  if (!user?.userId) return NextResponse.json({ error: 'Login required to contact us' }, { status: 401 })
+  const user = await getActiveUser(req)
+  if (!user) return NextResponse.json({ error: 'Login required to contact us' }, { status: 401 })
 
   const dbUser = await prisma.user.findUnique({ where: { id: user.userId } })
   if (!dbUser) return NextResponse.json({ error: 'User not found' }, { status: 404 })
 
   const { subject, message } = await req.json()
+  if (!message?.trim()) return NextResponse.json({ error: 'Please write a message' }, { status: 400 })
+
   const contact = await prisma.contact.create({
     data: { userId: user.userId, userName: dbUser.name, userEmail: dbUser.email, subject: subject || '', message },
   })
@@ -46,9 +35,23 @@ export async function DELETE(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   if (!isAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const { contactId, status, adminReply } = await req.json()
+  if (status === 'replied' && !adminReply?.trim()) {
+    return NextResponse.json({ error: 'Please write a reply' }, { status: 400 })
+  }
   const contact = await prisma.contact.update({
     where: { id: contactId },
     data: { status: status || 'new', adminReply: adminReply || '', isRead: true },
   })
+
+  if (status === 'replied' && contact.userId) {
+    await prisma.notification.create({
+      data: {
+        userId: contact.userId,
+        title: contact.subject ? `Reply from Karpe Farm - ${contact.subject}` : 'Reply from Karpe Farm',
+        message: adminReply,
+        type: 'message',
+      },
+    })
+  }
   return NextResponse.json({ contact })
 }

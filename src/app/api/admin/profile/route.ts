@@ -1,39 +1,45 @@
 export const dynamic = "force-dynamic"
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyToken, signToken } from '@/lib/auth'
+import bcrypt from 'bcryptjs'
+import { isAdmin } from '@/lib/auth'
+import { adminUsername, checkAdminPassword, getAdminProfile, saveAdminProfile } from '@/lib/adminAccount'
 
 export async function PUT(req: NextRequest) {
-  const token = req.cookies.get('admin_token')?.value
-  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const payload = verifyToken(token)
-  if (payload?.role !== 'admin') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!isAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  try {
+    const { newUsername, newPassword, currentPassword, phone, photo } = await req.json()
+    const profile = await getAdminProfile()
 
-  const { newUsername, newPassword, currentPassword } = await req.json()
+    const username = typeof newUsername === 'string' ? newUsername.trim() : ''
+    const changesUsername = !!username && username !== adminUsername(profile)
+    if (changesUsername || newPassword) {
+      if (!(await checkAdminPassword(profile, currentPassword))) {
+        return NextResponse.json({ error: 'Current password is incorrect' }, { status: 400 })
+      }
+    }
+    if (newPassword) {
+      if (typeof newPassword !== 'string' || newPassword.length < 6) {
+        return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
+      }
+      profile.passwordHash = await bcrypt.hash(newPassword, 12)
+    }
+    if (changesUsername) profile.username = username
+    if (typeof phone === 'string') profile.phone = phone
+    if (typeof photo === 'string') profile.photo = photo
 
-  const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123456'
-  const adminUsername = process.env.ADMIN_USERNAME || 'admin'
-
-  if (currentPassword !== adminPassword && currentPassword !== adminUsername) {
-    return NextResponse.json({ error: 'Current password incorrect' }, { status: 400 })
+    await saveAdminProfile(profile)
+    return NextResponse.json({ success: true, username: adminUsername(profile) })
+  } catch (err) {
+    console.error('[ADMIN PROFILE ERROR]', err)
+    return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 })
   }
-
-  return NextResponse.json({
-    success: true,
-    message: 'Profile updated. Note: For persistence, update ADMIN_USERNAME and ADMIN_PASSWORD in your environment variables.',
-    newUsername: newUsername || adminUsername,
-  })
 }
 
 export async function GET(req: NextRequest) {
-  const token = req.cookies.get('admin_token')?.value
-  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const payload = verifyToken(token)
-  if (payload?.role !== 'admin') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
+  if (!isAdmin(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  // The dashboard uses this as its login check, so a database error must not log the admin out
+  const profile = await getAdminProfile().catch(() => ({}) as Awaited<ReturnType<typeof getAdminProfile>>)
   return NextResponse.json({
-    admin: {
-      username: process.env.ADMIN_USERNAME || 'admin',
-      role: 'admin',
-    },
+    admin: { username: adminUsername(profile), role: 'admin', phone: profile.phone || '', photo: profile.photo || '' },
   })
 }

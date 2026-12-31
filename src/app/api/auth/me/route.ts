@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
       select: { id: true, name: true, email: true, phone: true, address: true, profilePhoto: true, role: true, isActive: true, createdAt: true },
     })
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    if (!user.isActive) return NextResponse.json({ error: 'Account is deactivated' }, { status: 403 })
 
     return NextResponse.json({ user })
   } catch {

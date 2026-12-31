@@ -111,6 +111,9 @@ module.exports = {
         'hero-gradient': 'linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.6))',
         'card-shimmer': 'linear-gradient(90deg, transparent 25%, rgba(255,255,255,0.6) 50%, transparent 75%)',
       },
+      borderWidth: {
+        3: '3px',
+      },
       boxShadow: {
         'nature': '0 10px 40px rgba(34, 197, 94, 0.15)',
         'product': '0 8px 32px rgba(0, 0, 0, 0.12)',

@@ -70,6 +70,14 @@ export default function ProductsPage() {
     } catch {}
   }
 
+  // Categories added in the admin panel also get a filter button
+  const categories = [
+    ...CATEGORIES,
+    ...Array.from(new Set(products.map((p) => p.category)))
+      .filter((c) => c && !CATEGORIES.some((known) => known.value === c))
+      .map((c) => ({ value: c, label: c.charAt(0).toUpperCase() + c.slice(1) })),
+  ]
+
   return (
     <main className="min-h-screen bg-gray-50">
       <NatureBackground />
@@ -116,7 +124,7 @@ export default function ProductsPage() {
           </div>
           {/* Category filter */}
           <div className="flex gap-2 flex-wrap">
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat.value}
                 onClick={() => setCategory(cat.value)}

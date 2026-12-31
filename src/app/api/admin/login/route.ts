@@ -1,15 +1,14 @@
 export const dynamic = "force-dynamic"
 import { NextRequest, NextResponse } from 'next/server'
 import { signToken } from '@/lib/auth'
+import { adminUsername, checkAdminPassword, getAdminProfile } from '@/lib/adminAccount'
 
 export async function POST(req: NextRequest) {
   try {
     const { username, password } = await req.json()
 
-    const adminUsername = process.env.ADMIN_USERNAME || 'admin'
-    const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123456'
-
-    if (username !== adminUsername || password !== adminPassword) {
+    const profile = await getAdminProfile()
+    if (username !== adminUsername(profile) || !(await checkAdminPassword(profile, password))) {
       return NextResponse.json({ error: 'Invalid admin credentials' }, { status: 401 })
     }
 
@@ -17,7 +16,7 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json({
       success: true,
-      admin: { username: adminUsername, role: 'admin' },
+      admin: { username: adminUsername(profile), role: 'admin' },
     })
     response.cookies.set('admin_token', token, {
       httpOnly: true,

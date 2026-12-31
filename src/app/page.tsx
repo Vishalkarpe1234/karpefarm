@@ -29,10 +29,18 @@ interface Product {
   isFeatured: boolean
 }
 
+const DEFAULT_HERO = {
+  title: 'Karpe Farm Agriculture',
+  subtitle: 'Bringing you the freshest organic produce from Kamalpur, Shrirampur, Maharashtra. Grown with love, harvested with care — from our soil to your table.',
+  description: '',
+}
+
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([])
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [learnProduct, setLearnProduct] = useState<Product | null>(null)
+  const [loadingProducts, setLoadingProducts] = useState(true)
+  const [hero, setHero] = useState(DEFAULT_HERO)
   const [videoError, setVideoError] = useState(false)
   const heroRef = useRef<HTMLDivElement>(null)
   const { scrollY } = useScroll()
@@ -40,6 +48,7 @@ export default function HomePage() {
 
   useEffect(() => {
     fetchProducts()
+    fetchHero()
     checkAuth()
   }, [])
 
@@ -48,7 +57,20 @@ export default function HomePage() {
       const res = await axios.get('/api/products?featured=true')
       setProducts(res.data.products?.slice(0, 8) || [])
     } catch {}
+    setLoadingProducts(false)
   }
+
+  async function fetchHero() {
+    try {
+      const { data } = await axios.get('/api/admin/content?section=home')
+      const c = data.content
+      if (c) setHero({ title: c.title || DEFAULT_HERO.title, subtitle: c.subtitle || DEFAULT_HERO.subtitle, description: c.description })
+    } catch {}
+  }
+
+  // The last word of the title gets its own green line
+  const titleWords = hero.title.trim().split(/\s+/)
+  const titleEnd = titleWords.length > 1 ? titleWords.pop() : ''
 
   async function checkAuth() {
     try {
@@ -91,11 +113,11 @@ export default function HomePage() {
               loop
               playsInline
               preload="none"
-              onError={() => setVideoError(true)}
               className="w-full h-full object-cover"
             >
               <source src="/videos/corn.mp4" type="video/mp4" />
-              <source src="/videos/coconut.mp4" type="video/mp4" />
+              {/* A failed load fires on the last source, not on the video itself */}
+              <source src="/videos/coconut.mp4" type="video/mp4" onError={() => setVideoError(true)} />
             </video>
           ) : (
             <Image
@@ -130,9 +152,9 @@ export default function HomePage() {
                 transition={{ duration: 0.7, delay: 0.3 }}
                 className="text-4xl sm:text-5xl lg:text-7xl font-extrabold text-white leading-tight mb-6"
               >
-                Karpe Farm
+                {titleWords.join(' ')}
                 <span className="block text-gradient-green bg-gradient-to-r from-green-300 to-emerald-400 bg-clip-text text-transparent">
-                  Agriculture
+                  {titleEnd}
                 </span>
               </motion.h1>
 
@@ -142,8 +164,8 @@ export default function HomePage() {
                 transition={{ duration: 0.6, delay: 0.5 }}
                 className="text-base sm:text-xl text-gray-200 mb-8 max-w-2xl leading-relaxed"
               >
-                Bringing you the freshest organic produce from Kamalpur, Shrirampur, Maharashtra.
-                Grown with love, harvested with care — from our soil to your table.
+                {hero.subtitle}
+                {hero.description && <span className="block mt-3 text-base">{hero.description}</span>}
               </motion.p>
 
               <motion.div
@@ -263,7 +285,9 @@ export default function HomePage() {
             </Link>
           </motion.div>
 
-          {products.length === 0 ? (
+          {!loadingProducts && products.length === 0 ? (
+            <p className="text-center text-gray-500 py-10">No featured products right now. Please check back soon.</p>
+          ) : loadingProducts ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="bg-gray-100 rounded-2xl h-72 shimmer" />

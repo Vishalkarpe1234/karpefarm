@@ -1,18 +1,12 @@
 export const dynamic = "force-dynamic"
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
-import { verifyToken } from '@/lib/auth'
+import { getActiveUser } from '@/lib/auth'
 import bcrypt from 'bcryptjs'
 
-function getUser(req: NextRequest) {
-  const token = req.cookies.get('auth_token')?.value
-  if (!token) return null
-  return verifyToken(token)
-}
-
 export async function PUT(req: NextRequest) {
-  const user = getUser(req)
-  if (!user?.userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  const user = await getActiveUser(req)
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { name, phone, address, profilePhoto, currentPassword, newPassword } = await req.json()
 
